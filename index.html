@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sayıları Yuvarlama Oyunu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            /* Matematik defteri arkaplanı */
+            background-color: #fdfdfd;
+            background-image:
+                linear-gradient(rgba(180, 180, 180, 0.3) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(180, 180, 180, 0.3) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        .text-shadow {
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.15);
+        }
+        .chalkboard {
+            /* Soru alanı için de matematik defteri deseni */
+            background-color: #ffffff;
+             background-image:
+                linear-gradient(rgba(210, 210, 210, 0.5) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(210, 210, 210, 0.5) 1px, transparent 1px);
+            background-size: 20px 20px;
+            border: 4px solid #999; /* Kenarlık kalınlaştırıldı */
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            color: #2c3e50; /* Koyu yazı rengi */
+            text-shadow: none; /* Yazı gölgesi kaldırıldı */
+        }
+        .btn-option {
+            background-color: #ffffff; /* Beyaz seçenek arkaplanı */
+            color: #4a4e69; /* Koyu lacivert yazı rengi */
+            border: 2px solid #dda15e;
+            border-bottom-width: 6px;
+            transition: transform 0.15s ease, border-bottom-width 0.15s ease, background-color 0.15s;
+        }
+        .btn-option:hover {
+            transform: translateY(-4px);
+            border-bottom-width: 8px;
+            background-color: #f8f9fa; /* Açık gri hover rengi */
+        }
+        .btn-option:active {
+            transform: translateY(1px);
+            border-bottom-width: 5px;
+        }
+        .feedback-popup {
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .star.active {
+            color: #FFD700;
+            transform: scale(1.2);
+            transition: color 0.5s, transform 0.5s;
+        }
+        .progress-bar-inner {
+            transition: width 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+    <div id="gameContainer" class="w-full max-w-2xl mx-auto">
+        
+        <!-- Başlangıç Ekranı -->
+        <div id="startScreen" class="text-center">
+            <h1 class="text-2xl md:text-4xl font-bold mb-6 text-shadow text-gray-800">4. Sınıf Sayıları Yuvarlama Oyunu</h1>
+            <div class="chalkboard rounded-2xl p-8 md:p-12">
+                <p class="text-lg md:text-xl mb-8">En yakın onluğa ve yüzlüğe yuvarlama sorularını çözmeye hazır mısın?</p>
+                <button onclick="startGame()" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-8 rounded-full text-2xl transition duration-300 transform hover:scale-105 shadow-lg">
+                    Oyuna Başla!
+                </button>
+            </div>
+        </div>
+
+        <!-- Oyun Ekranı -->
+        <div id="gameScreen" class="hidden text-center">
+            <h1 class="text-2xl md:text-4xl font-bold mb-4 text-gray-800 text-shadow">4. Sınıf Sayıları Yuvarlama</h1>
+            
+            <div class="w-full bg-gray-200 rounded-full h-4 my-4 shadow-inner relative">
+                <div id="progressBar" class="bg-yellow-400 h-4 rounded-full progress-bar-inner"></div>
+                <div id="progressText" class="absolute inset-0 flex items-center justify-center text-xs font-bold text-gray-700"></div>
+            </div>
+            
+            <div class="flex justify-between items-center mb-4 px-2 text-2xl text-gray-800 font-semibold text-shadow">
+                <div id="lives" class="flex items-center gap-2"></div>
+                <div id="scoreCounter">Puan: 0</div>
+            </div>
+
+            <div class="chalkboard rounded-2xl p-6 md:p-8">
+                <div id="question" class="text-2xl md:text-3xl font-bold text-center min-h-[80px] flex items-center justify-center"></div>
+            </div>
+
+            <div id="options" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6"></div>
+        </div>
+
+        <!-- Sonuç Ekranı -->
+        <div id="resultScreen" class="hidden text-center">
+            <h2 class="text-4xl md:text-5xl font-bold mb-6 text-shadow text-gray-800">Oyun Bitti!</h2>
+            <div class="chalkboard rounded-2xl p-8 md:p-12">
+                <div id="stars" class="flex justify-center text-5xl md:text-6xl my-6 text-gray-400">
+                    <i class="fa-solid fa-star star"></i>
+                    <i class="fa-solid fa-star star"></i>
+                    <i class="fa-solid fa-star star"></i>
+                </div>
+                <p id="score" class="text-2xl md:text-3xl mb-2 font-semibold"></p>
+                <p id="resultMessage" class="text-lg md:text-xl mb-8"></p>
+                <button onclick="startGame()" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-8 rounded-full text-2xl transition duration-300 transform hover:scale-105 shadow-lg">
+                    Tekrar Oyna
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Doğru/Yanlış Geri Bildirim Pop-up'ı -->
+    <div id="feedbackPopup" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div id="feedbackContent" class="text-white text-5xl font-bold flex flex-col items-center gap-4 p-10 rounded-2xl">
+            <i id="feedbackIcon" class="fa-solid"></i>
+            <span id="feedbackText"></span>
+        </div>
+    </div>
+
+    <script>
+        const startScreen = document.getElementById('startScreen');
+        const gameScreen = document.getElementById('gameScreen');
+        const resultScreen = document.getElementById('resultScreen');
+        const livesEl = document.getElementById('lives');
+        const scoreCounterEl = document.getElementById('scoreCounter');
+        const progressBarEl = document.getElementById('progressBar');
+        const progressTextEl = document.getElementById('progressText');
+        const questionEl = document.getElementById('question');
+        const optionsEl = document.getElementById('options');
+        const scoreEl = document.getElementById('score');
+        const starsEl = document.getElementById('stars').children;
+        const resultMessageEl = document.getElementById('resultMessage');
+        const feedbackPopup = document.getElementById('feedbackPopup');
+        const feedbackContent = document.getElementById('feedbackContent');
+        const feedbackIcon = document.getElementById('feedbackIcon');
+        const feedbackText = document.getElementById('feedbackText');
+
+        const questions = [
+            { question: "5286 sayısını en yakın onluğa yuvarlayınız.", answer: 5290, options: [5280, 5290, 5300, 5200] },
+            { question: "7349 sayısını en yakın yüzlüğe yuvarlayınız.", answer: 7300, options: [7350, 7400, 7300, 7000] },
+            { question: "2718 sayısını en yakın onluğa yuvarlayınız.", answer: 2720, options: [2710, 2720, 2800, 2700] },
+            { question: "4651 sayısını en yakın yüzlüğe yuvarlayınız.", answer: 4700, options: [4600, 4650, 4700, 5000] },
+            { question: "8012 sayısını en yakın onluğa yuvarlayınız.", answer: 8010, options: [8020, 8010, 8000, 8100] },
+            { question: "6975 sayısını en yakın yüzlüğe yuvarlayınız.", answer: 7000, options: [6900, 6980, 7000, 6000] },
+            { question: "Hangisi en yakın onluğa yanlış yuvarlanmıştır?", answer: "6367 -> 6360", options: ["3142 -> 3140", "8888 -> 8890", "5001 -> 5000", "6367 -> 6360"] },
+            { question: "Hangisi en yakın yüzlüğe yanlış yuvarlanmıştır?", answer: "5549 -> 5600", options: ["2240 -> 2200", "4455 -> 4500", "8960 -> 9000", "5549 -> 5600"] },
+            { question: "En yakın yüzlüğe yuvarlandığında 4500 olan sayı hangisi olamaz?", answer: 4449, options: [4450, 4549, 4480, 4449] },
+            { question: "En yakın onluğu 1230 olan en küçük doğal sayı kaçtır?", answer: 1225, options: [1230, 1225, 1234, 1224] },
+            { question: "7998 sayısını en yakın onluğa yuvarlayınız.", answer: 8000, options: [7990, 8000, 7900, 7995] },
+            { question: "9960 sayısını en yakın yüzlüğe yuvarlayınız.", answer: 10000, options: [9900, 9950, 10000, 9000] }
+        ];
+
+        let currentQuestionIndex, score, lives, shuffledQuestions;
+
+        function startGame() {
+            currentQuestionIndex = 0;
+            score = 0;
+            lives = 4;
+            shuffledQuestions = questions.sort(() => Math.random() - 0.5);
+
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+
+            scoreCounterEl.textContent = `Puan: 0`;
+            updateLives();
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            if (currentQuestionIndex >= shuffledQuestions.length) {
+                endGame();
+                return;
+            }
+            updateProgressBar();
+            
+            const currentQuestion = shuffledQuestions[currentQuestionIndex];
+            questionEl.textContent = currentQuestion.question;
+            optionsEl.innerHTML = '';
+            
+            const shuffledOptions = [...currentQuestion.options].sort(() => Math.random() - 0.5);
+            const borderColors = ['#f94144', '#f8961e', '#90be6d', '#577590']; // Yeni kenarlık renkleri
+
+            shuffledOptions.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.className = 'btn-option text-xl md:text-2xl font-bold py-4 px-5 rounded-xl shadow-lg';
+                button.style.borderColor = borderColors[index % borderColors.length];
+                button.onclick = () => selectAnswer(option);
+                optionsEl.appendChild(button);
+            });
+        }
+
+        function selectAnswer(selectedOption) {
+            Array.from(optionsEl.children).forEach(btn => btn.disabled = true);
+            
+            const correct = selectedOption === shuffledQuestions[currentQuestionIndex].answer;
+
+            if (correct) {
+                score += 10; // Her doğru cevap için 10 puan
+                scoreCounterEl.textContent = `Puan: ${score}`;
+                showFeedback(true);
+            } else {
+                lives--;
+                updateLives();
+                showFeedback(false);
+            }
+
+            setTimeout(() => {
+                feedbackPopup.classList.add('hidden');
+                if (lives > 0) {
+                    currentQuestionIndex++;
+                    loadQuestion();
+                } else {
+                    endGame();
+                }
+            }, 1500);
+        }
+
+        function showFeedback(isCorrect) {
+            feedbackContent.classList.remove('bg-green-500', 'bg-red-500');
+            feedbackIcon.classList.remove('fa-check-circle', 'fa-times-circle');
+
+            if (isCorrect) {
+                feedbackContent.classList.add('bg-green-500');
+                feedbackIcon.classList.add('fa-check-circle');
+                feedbackText.textContent = "Doğru!";
+            } else {
+                feedbackContent.classList.add('bg-red-500');
+                feedbackIcon.classList.add('fa-times-circle');
+                feedbackText.textContent = "Yanlış!";
+            }
+            feedbackPopup.classList.remove('hidden');
+        }
+
+        function updateLives() {
+            livesEl.innerHTML = '';
+            for (let i = 0; i < 4; i++) {
+                const heartIcon = document.createElement('i');
+                heartIcon.className = `fa-solid fa-heart transition-colors duration-300 ${i < lives ? 'text-red-500' : 'text-gray-300/50'}`;
+                livesEl.appendChild(heartIcon);
+            }
+        }
+
+        function updateProgressBar() {
+            const progress = ((currentQuestionIndex) / shuffledQuestions.length) * 100;
+            progressBarEl.style.width = `${progress}%`;
+            progressTextEl.textContent = `Soru ${currentQuestionIndex + 1} / ${shuffledQuestions.length}`;
+        }
+
+        function endGame() {
+            gameScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+
+            scoreEl.textContent = `Toplam Puan: ${score}`;
+            
+            const percentage = (score / (shuffledQuestions.length * 10)) * 100;
+            let starsCount = 0;
+            if (percentage >= 85) {
+                starsCount = 3;
+                resultMessageEl.textContent = "Harikasın! Tam bir yuvarlama ustasısın!";
+            } else if (percentage >= 50) {
+                starsCount = 2;
+                resultMessageEl.textContent = "Çok iyi iş! Biraz daha pratikle mükemmel olacak.";
+            } else if (percentage > 0) {
+                starsCount = 1;
+                resultMessageEl.textContent = "İyi deneme! Pratik yapmaya devam etmelisin.";
+            } else {
+                 resultMessageEl.textContent = "Üzülme, tekrar deneyerek daha iyisini yapabilirsin!";
+            }
+
+            for (let i = 0; i < 3; i++) {
+                starsEl[i].classList.remove('active');
+            }
+            setTimeout(() => {
+                for (let i = 0; i < starsCount; i++) {
+                    setTimeout(() => {
+                        starsEl[i].classList.add('active');
+                    }, i * 300);
+                }
+            }, 300);
+        }
+    </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
